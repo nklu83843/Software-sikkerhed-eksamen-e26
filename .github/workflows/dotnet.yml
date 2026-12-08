@@ -1,47 +1,52 @@
-name: build .NET 8
+name: .NET Security & Test Pipeline
 
 on:
   push:
-    branches: [ master ]
+    branches: [ "main" ]
   pull_request:
-    branches: [ master ]
-  workflow_dispatch: {}
+    branches: [ "main" ]
 
 jobs:
-  build:
+  security-and-test:
     runs-on: ubuntu-latest
-    permissions:
-      packages: write
-      contents: read
-    env:
-      IMAGE_NAME: ghcr.io/${{ github.repository }}
-      PUBLISH: ${{ github.ref == 'refs/heads/master' }}
+
     steps:
-    - uses: actions/checkout@v2
-    - uses: docker/setup-buildx-action@v2
-      id: buildx
-      with:
-        install: true
-        version: latest
-    - uses: docker/login-action@v2
-      if: ${{ env.PUBLISH }}
-      with:
-        registry: ghcr.io
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
-    - id: meta
-      uses: docker/metadata-action@v4
-      with:
-        images: ${{ env.IMAGE_NAME }}
-        tags: |
-          type=sha
-          type=edge
-          type=raw,value=latest,enable={{is_default_branch}}
-    - uses: docker/build-push-action@v3
-      id: build
-      with:
-        file: Dockerfile
-        context: .
-        push: ${{ env.PUBLISH }}
-        tags: ${{ steps.meta.outputs.tags }}
-        labels: ${{ steps.meta.outputs.labels }}
+      # 1. Hent kildekoden fra GitHub
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Opsæt .NET 8 SDK
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # 3. Gendan NuGet-afhængigheder (påkrævet før både build og sårbarhedsscanning)
+      - name: Restore dependencies
+        run: dotnet restore WebGoat.NET.sln
+
+      # 4. KONTROL 1 (SCA): Scan direkte og transitive NuGet-pakker
+      - name: Check for vulnerable NuGet packages (SCA)
+        run: |
+          dotnet list WebGoat.NET.sln package --vulnerable --include-transitive | tee vuln-output.txt
+          if grep -q "has the following vulnerable packages" vuln-output.txt; then
+            echo "::error::Sårbare NuGet-pakker fundet! Se loggen ovenfor."
+            exit 1
+          fi
+
+      # 5. KONTROL 2 (SAST): Installer Snyk CLI og kør taint-analyse på egen kode
+      - name: Setup Snyk CLI
+        uses: snyk/actions/setup@master
+
+      - name: Run Snyk Code taint analysis (SAST)
+        run: snyk code test --severity-threshold=high
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+      # 6. Byg løsningen i Release-tilstand
+      - name: Build solution
+        run: dotnet build WebGoat.NET.sln --no-restore --configuration Release
+
+      # 7. KONTROL 3 (Unit Tests): Kør alle xUnit-tests (Normal, Boundary, Invalid, Extreme)
+      - name: Run xUnit tests
+        run: dotnet test WebGoat.NET.sln --no-build --configuration Release --verbosity normal
