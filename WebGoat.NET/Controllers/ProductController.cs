@@ -49,6 +49,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet("{productId}")]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult Details(int productId, short quantity = 1)
         {
             var model = new ProductDetailsViewModel();
@@ -80,6 +81,7 @@ namespace WebGoatCore.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpGet]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult Add()
         {
             return View("AddOrEdit", new ProductAddOrEditViewModel()
@@ -92,6 +94,7 @@ namespace WebGoatCore.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPost]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult Add(Product product)
         {
             try
@@ -113,6 +116,7 @@ namespace WebGoatCore.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpGet("{id}")]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult Edit(int id)
         {
             return View("AddOrEdit", new ProductAddOrEditViewModel()
@@ -125,6 +129,7 @@ namespace WebGoatCore.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPost("{id?}")]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult Edit(Product product)
         {
             product = _productRepository.Update(product);

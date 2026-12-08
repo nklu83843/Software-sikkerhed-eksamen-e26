@@ -117,6 +117,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet("{productId}")]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult RemoveOrder(int productId)
         {
             try

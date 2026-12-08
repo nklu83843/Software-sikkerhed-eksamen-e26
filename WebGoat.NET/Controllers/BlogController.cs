@@ -24,12 +24,14 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet("{entryId}")]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult Reply(int entryId)
         {
             return View(_blogEntryRepository.GetBlogEntry(entryId));
         }
 
         [HttpPost("{entryId}")]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult Reply(int entryId, string contents)
         {
             var userName = User?.Identity?.Name ?? "Anonymous";
@@ -46,10 +48,12 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         [Authorize(Roles = "Admin")]
         public IActionResult Create() => View();
 
         [HttpPost]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         [Authorize(Roles = "Admin")]
         public IActionResult Create(string title, string contents)
         {

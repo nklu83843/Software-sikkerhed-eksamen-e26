@@ -23,6 +23,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         [AllowAnonymous]
         public IActionResult Login(string? returnUrl)
         {
@@ -33,6 +34,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpPost]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         [AllowAnonymous]
         public async Task<IActionResult> Login(LoginViewModel model)
         {
@@ -74,6 +76,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         [AllowAnonymous]
         public async Task<IActionResult> Register()
         {
@@ -82,6 +85,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpPost]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         [AllowAnonymous]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
@@ -124,6 +128,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult ChangeAccountInfo()
         {
             var customer = _customerRepository.GetCustomerByUsername(_userManager.GetUserName(User));
@@ -146,6 +151,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpPost]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult ChangeAccountInfo(ChangeAccountInfoViewModel model)
         {
             var customer = _customerRepository.GetCustomerByUsername(_userManager.GetUserName(User));
@@ -173,9 +179,11 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
 
         [HttpPost]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
         {
             if (ModelState.IsValid)
@@ -196,6 +204,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult AddUserTemp()
         {
             var model = new AddUserTempViewModel
@@ -206,6 +215,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpPost]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public async Task<IActionResult> AddUserTemp(AddUserTempViewModel model)
         {
             if(!model.IsIssuerAdmin)

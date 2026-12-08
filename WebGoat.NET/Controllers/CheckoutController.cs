@@ -32,6 +32,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         public IActionResult Checkout()
         {
             if(_model == null)
@@ -160,7 +161,7 @@ namespace WebGoatCore.Controllers
 */
 
         [HttpPost]
-        [ValidateAntiForgeryToken] // Beskyttelse mod CSRF ved pengetransaktioner (TB1)
+        [ValidateAntiForgeryToken] // Beskyttelse mod CSRF 
         public IActionResult Checkout(CheckoutViewModel model)
         {
             // -------------------------------------------------------------

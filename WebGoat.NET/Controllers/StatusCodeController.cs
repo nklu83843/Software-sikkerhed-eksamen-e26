@@ -20,6 +20,7 @@ namespace WebGoatCore.Controllers
         }
 
         [HttpGet("/StatusCode")]
+         [ValidateAntiForgeryToken] // Beskyttelse mod CSRF
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Index(int code)
         {
