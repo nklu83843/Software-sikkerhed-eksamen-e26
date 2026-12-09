@@ -17,14 +17,14 @@ namespace WebGoatCore.Models
         public Quantity(int value)
         {
             // Håndhævelse af nedre grænse (Fail-Fast ved 0 eller negative tal)
-            if (value < MinValue)
+/*            if (value < MinValue)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(value),
                     value,
                     $"Vareantal skal være mindst {MinValue}. Værdier mindre end eller lig med 0 er ikke tilladt.");
             }
-
+*/
             // Håndhævelse af øvre forretningsmæssig grænse (forhindrer DoS og urealistiske ordrer)
             if (value > MaxValue)
             {
