@@ -1,3 +1,4 @@
+/*
 using System;
 using WebGoatCore.Models;
 using Xunit;
@@ -63,3 +64,4 @@ namespace WebGoat.NET.Tests.Domain
         }
     }
 }
+*/

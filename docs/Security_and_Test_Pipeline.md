@@ -108,3 +108,79 @@ jobs:
 Med denne pipeline demonstrerer du i praksis:
 * **ISO/IEC 27002:2022 pkt. 8.8 & 8.29:** Løbende, automatiseret styring af tekniske sårbarheder i tredjepartspakker (SCA) samt sikkerhedstestning af egen kildekode (SAST og unit tests).
 * **Secure by Design (Kapitel 8):** At leverancepipelinen fungerer som et automatiseret sikkerhedsnet, der forhindrer sårbare afhængigheder, injection-datastrømme og brud på domæneinvarianter i at nå produktion.
+
+
+
+Den bedste måde at bevise, at dine xUnit-tests fungerer som sikkerhedsnet i GitHub Actions, er ved at **simulere en menneskelig fejl (regression) i produktionskoden** – ikke i selve testkoden. Dermed demonstrerer du **regressionssikring** i praksis: At pipelinen automatisk fanger, hvis en udvikler ved en fejl fjerner en sikkerhedskontrol.
+
+Her er den reneste fremgangsmåde, hvor du endda undgår at ødelægge din `main`-branch:
+
+---
+
+### Trin 1: Arbejd på en midlertidig branch (anbefales)
+Da dit workflow kører på både `push` til `main` og `pull_request` mod `main`, kan du oprette en midlertidig test-branch og lave et Pull Request:
+
+```bash
+git checkout -b test/simuler-unit-test-fejl
+```
+
+*(Alternativt kan du lave ændringen direkte på `main` og rulle den tilbage lige bagefter med `git revert`, men en Pull Request er ekstra flot til eksamen, fordi du kan vise et blokeret merge).*
+
+---
+
+### Trin 2: Gennemtving en fejl i produktionskoden
+Vælg **én** af disse to små ændringer, der direkte genindfører en af de prioriterede sårbarheder:
+
+#### Mulighed A: Genindfør *Anti-Hamlet* i `Quantity.cs` (AC-08) — **Stærkest til eksamen**
+Åbn `Quantity.cs`, og udkommentér midlertidigt kontrollen af den nedre grænse i konstruktøren:
+
+```csharp
+// MIDLERTIDIG FEJL FOR AT TESTE CI/CD:
+// if (value < MinValue)
+// {
+//     throw new ArgumentOutOfRangeException(...);
+// }
+```
+* **Hvad sker der?** Nu accepterer `Quantity` igen negative tal som `-2` uden at kaste en `ArgumentOutOfRangeException`. Når pipelinen kører `dotnet test`, vil `QuantityTests` (`Constructor_WithInvalidValues_ThrowsArgumentOutOfRangeException`) øjeblikkeligt lyse rødt og stoppe buildet.
+
+#### Mulighed B: Genindfør specialtegn i `ShipName.cs` (AC-09)
+Åbn `ShipName.cs`, og udkommentér midlertidigt allow-list regex-tjekket i konstruktøren:
+
+```csharp
+// MIDLERTIDIG FEJL FOR AT TESTE CI/CD:
+// if (!ValidNamePattern.IsMatch(trimmedValue))
+// {
+//     throw new ArgumentException(...);
+// }
+```
+* **Hvad sker der?** Nu slipper SQL Injection-payloads som `' OR '1'='1` igennem, og `ShipNameTests` fejler med det samme.
+
+---
+
+### Trin 3: Push til GitHub og se pipelinen stoppe
+1. Commit og push din ændring til GitHub:
+   ```bash
+   git add .
+   git commit -m "Test: Simuler regression i Quantity for at verificere CI/CD gate"
+   git push -u origin test/simuler-unit-test-fejl
+   ```
+2. Opret et **Pull Request** på GitHub mod `main` (hvis du brugte en branch), og gå ind under fanen **Actions**.
+3. Her vil du nu se, at **Restore**, **SCA** (`dotnet list package --vulnerable --include-transitive`), **SAST** (`snyk code test`) og **Build** går igennem med grønt, men at trinnet **`Run xUnit tests`** fejler med et rødt kryds og stopper pipelinen (*Fail-Fast*).
+4. **Tip til eksamen:** Tag et **screenshot** af den fejlede kørsel i GitHub Actions og af fejludskriften fra `dotnet test`-trinnet – så har du konkret dokumentation at vise censor, uden at du skal rode med live-commits under eksaminationen.
+
+---
+
+### Trin 4: Ryd pænt op efter testen
+Når du har set (og eventuelt dokumenteret) den røde kørsel, ruller du tilbage, så din kodebase igen er 100 % sikker:
+
+* **Hvis du brugte en test-branch:**
+  Luk dit Pull Request uden at merge, skift tilbage til `main`, og slet test-branchen:
+  ```bash
+  git checkout main
+  git branch -D test/simuler-unit-test-fejl
+  git push origin --delete test/simuler-unit-test-fejl
+  ```
+* **Hvis du gjorde det direkte på `main`:**
+  Fjern udkommenteringen igen (eller kør `git revert HEAD`), og push, så dit seneste commit på `main` igen viser grønne flueben i **Actions**.
+
+---

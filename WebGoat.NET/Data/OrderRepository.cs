@@ -99,7 +99,7 @@ namespace WebGoatCore.Data
             fortolker databasedriveren parameteren strengt som data. Databasens SQL-eksekveringstræ er allerede kompileret, før parametrene overføres.
         3. Fail-Secure & Transaktionsintegritet:
              Skulle databasen fejle undervejs, rulles transaktionen tilbage (`Rollback`), 
-             og fejlen bobler kontrolleret op til middlewaren uden at efterlade databasen i en inkonsistent tilstand.
+             og fejlen er kontrolleret op til middlewaren uden at efterlade databasen i en inkonsistent tilstand.
 
         */
         /// </summary>
